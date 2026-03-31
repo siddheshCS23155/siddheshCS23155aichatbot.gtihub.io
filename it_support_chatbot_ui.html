@@ -1,0 +1,969 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>IT Support — HelpDesk AI</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:        #0d1117;
+    --surface:   #161b22;
+    --surface2:  #1c2330;
+    --border:    #30363d;
+    --border2:   #21262d;
+    --green:     #3fb950;
+    --green-dim: #238636;      
+    --blue:      #58a6ff;
+    --blue-bg:   #051d3b;
+    --amber:     #d29922;
+    --amber-bg:  #2d2000;
+    --red:       #f85149;
+    --red-bg:    #2d0f0f;
+    --text:      #e6edf3;
+    --text2:     #8b949e;
+    --text3:     #484f58;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'IBM Plex Sans', sans-serif;
+    --radius:    10px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    font-family: var(--sans);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0;
+  }
+
+  /* ── TOPBAR ── */
+  .topbar {
+    width: 100%;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    padding: 0 2rem;
+    height: 56px;
+    gap: 14px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .topbar-logo {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--green);
+    letter-spacing: 0.04em;
+  }
+
+  .logo-icon {
+    width: 28px; height: 28px;
+    background: var(--green-bg);
+    border: 1px solid var(--green-dim);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+
+  .topbar-sep { flex: 1; }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text2);
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 4px 12px;
+  }
+
+  .pulse {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--green);
+    animation: pulse 2s infinite;
+  }
+
+  @keyframes pulse {
+    0%,100% { opacity: 1; box-shadow: 0 0 0 0 rgba(63,185,80,0.4); }
+    50%      { opacity: 0.8; box-shadow: 0 0 0 5px rgba(63,185,80,0); }
+  }
+
+  /* ── LAYOUT ── */
+  .main {
+    display: flex;
+    width: 100%;
+    max-width: 1100px;
+    height: calc(100vh - 56px);
+    gap: 0;
+  }
+
+  /* ── SIDEBAR ── */
+  .sidebar {
+    width: 260px;
+    min-width: 260px;
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow-y: auto;
+  }
+
+  .sidebar-section {
+    padding: 1.2rem 1rem 0.5rem;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--text3);
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+  }
+
+  .quick-btn {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 2px 8px;
+    padding: 8px 10px;
+    border-radius: 7px;
+    cursor: pointer;
+    transition: background 0.15s;
+    font-size: 13px;
+    color: var(--text2);
+    border: none;
+    background: transparent;
+    width: calc(100% - 16px);
+    text-align: left;
+  }
+
+  .quick-btn:hover {
+    background: var(--surface2);
+    color: var(--text);
+  }
+
+  .quick-btn .qicon {
+    width: 26px; height: 26px;
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px;
+    flex-shrink: 0;
+  }
+
+  .q-net   .qicon { background: var(--blue-bg);  color: var(--blue);  }
+  .q-pwd   .qicon { background: var(--green-bg); color: var(--green); }
+  .q-slow  .qicon { background: var(--amber-bg); color: var(--amber); }
+  .q-print .qicon { background: var(--surface2); color: var(--text2); }
+  .q-crash .qicon { background: var(--red-bg);   color: var(--red);   }
+  .q-ms    .qicon { background: var(--blue-bg);  color: var(--blue);  }
+  .q-sw    .qicon { background: var(--green-bg); color: var(--green); }
+  .q-hw    .qicon { background: var(--amber-bg); color: var(--amber); }
+
+  .sidebar-divider {
+    height: 1px;
+    background: var(--border2);
+    margin: 0.75rem 1rem;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    padding: 0 1rem 1rem;
+  }
+
+  .stat-card {
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 10px;
+    text-align: center;
+  }
+
+  .stat-num {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    line-height: 1;
+  }
+
+  .stat-label {
+    font-size: 10px;
+    color: var(--text3);
+    margin-top: 3px;
+    font-family: var(--mono);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .s-resolved { color: var(--green); }
+  .s-escalated { color: var(--red); }
+  .s-turns { color: var(--blue); }
+  .s-session { color: var(--amber); }
+
+  /* ── CHAT AREA ── */
+  .chat-area {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  .chat-messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 1.5rem 1.5rem 0.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 1.2rem;
+    scroll-behavior: smooth;
+  }
+
+  .chat-messages::-webkit-scrollbar { width: 5px; }
+  .chat-messages::-webkit-scrollbar-track { background: transparent; }
+  .chat-messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  /* ── MESSAGE ROWS ── */
+  .msg-row {
+    display: flex;
+    gap: 12px;
+    animation: fadein 0.2s ease;
+  }
+
+  @keyframes fadein {
+    from { opacity: 0; transform: translateY(8px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .msg-row.user { flex-direction: row-reverse; }
+
+  .avatar {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+    flex-shrink: 0;
+    border: 1px solid var(--border);
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .avatar.bot { background: var(--green-bg); color: var(--green); border-color: var(--green-dim); }
+  .avatar.user-av { background: var(--blue-bg); color: var(--blue); border-color: #1f4d8a; }
+
+  .msg-body { max-width: 72%; display: flex; flex-direction: column; gap: 4px; }
+  .msg-row.user .msg-body { align-items: flex-end; }
+
+  .msg-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .rule-tag {
+    font-family: var(--mono);
+    font-size: 10px;
+    padding: 1px 7px;
+    border-radius: 4px;
+    font-weight: 500;
+  }
+
+  .tag-match    { background: var(--green-bg); color: var(--green); border: 1px solid var(--green-dim); }
+  .tag-escalate { background: var(--red-bg);   color: var(--red);   border: 1px solid #5a1a1a; }
+  .tag-system   { background: var(--blue-bg);  color: var(--blue);  border: 1px solid #1f4d8a; }
+
+  .bubble {
+    padding: 12px 16px;
+    border-radius: 12px;
+    font-size: 13.5px;
+    line-height: 1.65;
+    white-space: pre-wrap;
+    border: 1px solid var(--border2);
+  }
+
+  .bubble.bot-bubble {
+    background: var(--surface);
+    border-radius: 4px 12px 12px 12px;
+  }
+
+  .bubble.user-bubble {
+    background: var(--blue-bg);
+    border: 1px solid #1f4d8a;
+    color: #a8d4ff;
+    border-radius: 12px 4px 12px 12px;
+    text-align: right;
+  }
+
+  .ticket-line {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    color: var(--amber);
+    background: var(--amber-bg);
+    border: 1px solid #5a3a00;
+    border-radius: 6px;
+    padding: 5px 10px;
+    display: inline-block;
+    margin-top: 6px;
+  }
+
+  /* ── TYPING INDICATOR ── */
+  .typing-row { display: flex; gap: 12px; }
+  .typing-bubble {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 4px 12px 12px 12px;
+    padding: 12px 18px;
+    display: flex;
+    gap: 5px;
+    align-items: center;
+  }
+
+  .dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--text3);
+    animation: blink 1.4s infinite;
+  }
+  .dot:nth-child(2) { animation-delay: 0.2s; }
+  .dot:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes blink {
+    0%,80%,100% { opacity: 0.2; transform: scale(0.8); }
+    40%          { opacity: 1;   transform: scale(1.1); }
+  }
+
+  /* ── QUICK CHIPS ── */
+  .chips-wrap {
+    padding: 0 1.5rem 0.75rem;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .chip {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    white-space: nowrap;
+  }
+
+  .chip:hover {
+    background: var(--surface);
+    border-color: var(--green-dim);
+    color: var(--green);
+  }
+
+  /* ── INPUT BAR ── */
+  .input-bar {
+    padding: 1rem 1.5rem 1.2rem;
+    background: var(--surface);
+    border-top: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+    align-items: flex-end;
+  }
+
+  .input-wrap {
+    flex: 1;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 0 12px;
+    transition: border-color 0.2s;
+  }
+
+  .input-wrap:focus-within { border-color: var(--green-dim); }
+
+  .input-wrap textarea {
+    flex: 1;
+    background: transparent;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13.5px;
+    padding: 11px 0;
+    resize: none;
+    max-height: 100px;
+    line-height: 1.5;
+  }
+
+  .input-wrap textarea::placeholder { color: var(--text3); }
+
+  .send-btn {
+    width: 42px; height: 42px;
+    border-radius: 9px;
+    background: var(--green-dim);
+    border: none;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s, transform 0.1s;
+    flex-shrink: 0;
+  }
+
+  .send-btn:hover  { background: var(--green); }
+  .send-btn:active { transform: scale(0.95); }
+
+  .send-btn svg { width: 18px; height: 18px; fill: #fff; }
+
+  .hint {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text3);
+    text-align: center;
+    padding: 0 1.5rem 0.6rem;
+    background: var(--surface);
+  }
+
+  /* ── FOLLOW-UP BUTTONS ── */
+  .followup-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 8px;
+  }
+
+  .followup-btn {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 5px 12px;
+    border-radius: 20px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .followup-btn:hover {
+    border-color: var(--blue);
+    color: var(--blue);
+    background: var(--blue-bg);
+  }
+
+  /* ── SCROLLBAR ── */
+  .sidebar::-webkit-scrollbar { width: 4px; }
+  .sidebar::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  @media (max-width: 700px) {
+    .sidebar { display: none; }
+    .main { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="topbar-logo">
+    <div class="logo-icon">⚙</div>
+    HelpDesk<span style="color:var(--text2);font-weight:400">·AI</span>
+  </div>
+  <div class="topbar-sep"></div>
+  <div class="status-badge">
+    <div class="pulse"></div>
+    Rule engine online · Pattern matching active
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- SIDEBAR -->
+  <div class="sidebar">
+    <div class="sidebar-section">Quick Issues</div>
+
+    <button class="quick-btn q-net"   onclick="quickSend('My wifi is not connecting')">
+      <div class="qicon">🌐</div> Network / WiFi
+    </button>
+    <button class="quick-btn q-pwd"   onclick="quickSend('I forgot my password')">
+      <div class="qicon">🔐</div> Password Reset
+    </button>
+    <button class="quick-btn q-slow"  onclick="quickSend('My computer is very slow')">
+      <div class="qicon">⚙</div> Slow PC
+    </button>
+    <button class="quick-btn q-print" onclick="quickSend('My printer is not working')">
+      <div class="qicon">🖨</div> Printer / Scanner
+    </button>
+    <button class="quick-btn q-crash" onclick="quickSend('My application keeps crashing')">
+      <div class="qicon">💥</div> App Crash
+    </button>
+    <button class="quick-btn q-ms"    onclick="quickSend('Outlook is not working')">
+      <div class="qicon">📧</div> Microsoft 365
+    </button>
+    <button class="quick-btn q-sw"    onclick="quickSend('I need to install software')">
+      <div class="qicon">📦</div> Software Request
+    </button>
+    <button class="quick-btn q-hw"    onclick="quickSend('My keyboard stopped working')">
+      <div class="qicon">🖥</div> Hardware Issue
+    </button>
+
+    <div class="sidebar-divider"></div>
+    <div class="sidebar-section">Session Stats</div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num s-resolved" id="stat-resolved">0</div>
+        <div class="stat-label">Resolved</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num s-escalated" id="stat-escalated">0</div>
+        <div class="stat-label">Escalated</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num s-turns" id="stat-turns">0</div>
+        <div class="stat-label">Messages</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num s-session" id="stat-time">0s</div>
+        <div class="stat-label">Duration</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CHAT -->
+  <div class="chat-area">
+    <div class="chat-messages" id="messages"></div>
+
+    <div class="chips-wrap" id="chips">
+      <span class="chip" onclick="chipSend(this)">wifi not connecting</span>
+      <span class="chip" onclick="chipSend(this)">forgot password</span>
+      <span class="chip" onclick="chipSend(this)">computer is slow</span>
+      <span class="chip" onclick="chipSend(this)">printer broken</span>
+      <span class="chip" onclick="chipSend(this)">Outlook crashing</span>
+      <span class="chip" onclick="chipSend(this)">install software</span>
+    </div>
+
+    <div class="input-bar">
+      <div class="input-wrap">
+        <textarea id="userInput" rows="1" placeholder="Describe your IT issue…" onkeydown="handleKey(event)" oninput="autoResize(this)"></textarea>
+      </div>
+      <button class="send-btn" onclick="sendMessage()">
+        <svg viewBox="0 0 24 24"><path d="M2.01 21L23 12 2.01 3 2 10l15 2-15 2z"/></svg>
+      </button>
+    </div>
+    <div class="hint">Press Enter to send · Shift+Enter for new line</div>
+  </div>
+
+</div>
+
+<script>
+// ───────────────────────────────────────────
+//  RULE BASE (mirrors Python implementation)
+// ───────────────────────────────────────────
+const RULES = [
+  {
+    id: "network_issue", tag: "RULE: network_issue", prefix: "NET",
+    patterns: [/wifi/i,/wireless/i,/internet/i,/\bnetwork\b/i,/connect(ion|ing)?/i,/no internet/i,/ip address/i],
+    steps: [
+      "Restart your router and wait 30 seconds.",
+      "Forget and reconnect to the Wi-Fi network.",
+      "Run in CMD: <code>ipconfig /flushdns</code>",
+      "Disable VPN temporarily and retry.",
+      "Check if other devices are also affected."
+    ],
+    note: "If unresolved, I'll escalate ticket #NET for L2 network support.",
+    emoji: "🌐",
+    followups: ["Still not connecting", "VPN is causing issues", "Other devices affected too"]
+  },
+  {
+    id: "auth_reset", tag: "RULE: auth_reset", prefix: "AUTH",
+    patterns: [/password/i,/forgot/i,/reset/i,/locked/i,/\blogin\b/i,/log\s?in/i,/sign\s?in/i,/credential/i],
+    steps: [
+      "Visit <code>resetpw.internal</code> or call ext. <strong>0800</strong>.",
+      "Verify identity with your employee ID.",
+      "Temporary password sent to your backup email.",
+      "Account lockouts auto-clear after 15 minutes."
+    ],
+    note: "Persistent issues → ticket #AUTH will be created for Identity team.",
+    emoji: "🔐",
+    followups: ["I don't have access to backup email", "My account is still locked", "Need admin to reset"]
+  },
+  {
+    id: "perf_issue", tag: "RULE: perf_issue", prefix: "PERF",
+    patterns: [/slow/i,/hang(ing)?/i,/freez(e|ing|es)/i,/\blag/i,/performance/i,/sluggish/i,/unresponsive/i,/stuck/i],
+    steps: [
+      "Press <code>Ctrl+Shift+Esc</code> → check CPU & RAM in Task Manager.",
+      "Close unused browser tabs (each uses ~150MB RAM).",
+      "Clear temp files: type <code>%temp%</code> in Run (Win+R).",
+      "Schedule a restart if uptime > 7 days.",
+      "Disable startup programs via Task Manager → Startup tab."
+    ],
+    note: "If RAM usage >90% → ticket #PERF will be raised for hardware review.",
+    emoji: "⚙️",
+    followups: ["RAM is at 100%", "It's still slow after restart", "Which processes to kill?"]
+  },
+  {
+    id: "print_issue", tag: "RULE: print_issue", prefix: "PRINT",
+    patterns: [/print(er|ing|s)?/i,/scan(ner|ning)?/i,/\bfax\b/i],
+    steps: [
+      "Check for paper jams and ink/toner levels.",
+      "Restart Print Spooler: open <code>services.msc</code> → restart.",
+      "Remove and re-add the printer in Settings → Bluetooth & Devices.",
+      "Test print from another machine to isolate the issue.",
+      "Ensure printer is on the same network subnet."
+    ],
+    note: "Hardware faults → ticket #PRINT + your floor/room number.",
+    emoji: "🖨️",
+    followups: ["Spooler won't restart", "Printer shows offline", "Need a new printer"]
+  },
+  {
+    id: "app_crash", tag: "RULE: app_crash", prefix: "CRASH",
+    patterns: [/crash(ing|es)?/i,/\berror\b/i,/not working/i,/broken/i,/stops?\b/i,/exception/i,/blue\s?screen/i,/bsod/i,/keeps closing/i],
+    steps: [
+      "Note the exact error message or error code.",
+      "Repair install: Apps → Right-click → Modify → Quick Repair.",
+      "Check Event Viewer → Windows Logs → Application for details.",
+      "Update the app, or rollback to a previous version.",
+      "Run the app as Administrator once to rule out permission issues."
+    ],
+    note: "Share error logs with ticket #CRASH for the dev team review.",
+    emoji: "💥",
+    followups: ["I have the error code", "It's a blue screen", "Happens after update"]
+  },
+  {
+    id: "msft_apps", tag: "RULE: msft_apps", prefix: "M365",
+    patterns: [/\bemail\b/i,/outlook/i,/\bteams\b/i,/\boffice\b/i,/excel/i,/\bword\b/i,/powerpoint/i,/sharepoint/i,/onedrive/i,/microsoft/i,/calendar/i],
+    steps: [
+      "Sign out and back into your M365 account.",
+      "Clear Office cache: <code>%localappdata%\\Microsoft\\Office\\16.0</code>",
+      "Run Office Quick Repair from Control Panel → Programs.",
+      "Check service status at <code>status.office.com</code>.",
+      "Ensure your M365 license is active in Account Settings."
+    ],
+    note: "Licensing issues → ticket #M365 with your UPN (user@company.com).",
+    emoji: "📧",
+    followups: ["Teams keeps disconnecting", "OneDrive won't sync", "License expired"]
+  },
+  {
+    id: "software_request", tag: "RULE: software_request", prefix: "SOFTREQ",
+    patterns: [/install/i,/software/i,/application/i,/download/i,/program/i,/\baccess\b/i,/\bpermission\b/i,/\blicense\b/i],
+    steps: [
+      "Check the IT Self-Service Portal at <code>it.internal/portal</code>.",
+      "Admin rights are required for manual installations.",
+      "Submit a software request: <code>it.internal/request</code>.",
+      "Approval SLA: 1–2 business days.",
+      "Provide business justification for faster approval."
+    ],
+    note: "Emergency installs → ticket #SOFTREQ with manager approval.",
+    emoji: "📦",
+    followups: ["I need it urgently today", "Already submitted, no response", "Need admin rights"]
+  },
+  {
+    id: "hardware_issue", tag: "RULE: hardware_issue", prefix: "HWREQ",
+    patterns: [/keyboard/i,/mouse/i,/monitor/i,/\bscreen\b/i,/laptop/i,/desktop/i,/cable/i,/charger/i,/battery/i,/headset/i,/webcam/i,/projector/i,/display/i,/hdmi/i],
+    steps: [
+      "Check all cable connections are firmly seated.",
+      "Try the device on a different port or machine.",
+      "Update or reinstall device drivers via Device Manager.",
+      "Check Device Manager for yellow warning symbols.",
+      "Document the asset tag number (sticker on the device)."
+    ],
+    note: "Physical damage or replacement needed → ticket #HWREQ with asset tag.",
+    emoji: "🖥️",
+    followups: ["Screen is physically cracked", "Battery won't charge", "Need a replacement"]
+  }
+];
+
+// ───────────────────────────────────────────
+//  SESSION STATE
+// ───────────────────────────────────────────
+const SESSION_ID = "SES-" + Math.floor(Math.random()*90000+10000);
+let turns = 0, resolved = 0, escalated = 0;
+const startTime = Date.now();
+
+setInterval(() => {
+  document.getElementById('stat-time').textContent =
+    Math.floor((Date.now()-startTime)/1000) + 's';
+}, 1000);
+
+// ───────────────────────────────────────────
+//  PATTERN MATCHING ENGINE
+// ───────────────────────────────────────────
+function matchRule(text) {
+  for (const rule of RULES) {
+    for (const pat of rule.patterns) {
+      if (pat.test(text)) return rule;
+    }
+  }
+  return null;
+}
+
+function genTicket(prefix) {
+  return "#" + prefix + "-" + Math.floor(Math.random()*90000+10000);
+}
+
+// ───────────────────────────────────────────
+//  RENDER HELPERS
+// ───────────────────────────────────────────
+function scrollBottom() {
+  const m = document.getElementById('messages');
+  m.scrollTop = m.scrollHeight;
+}
+
+function updateStats() {
+  document.getElementById('stat-resolved').textContent  = resolved;
+  document.getElementById('stat-escalated').textContent = escalated;
+  document.getElementById('stat-turns').textContent     = turns;
+}
+
+function addUserMsg(text) {
+  const m = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row user';
+  row.innerHTML = `
+    <div class="avatar user-av">YOU</div>
+    <div class="msg-body">
+      <div class="msg-meta" style="justify-content:flex-end">
+        <span style="color:var(--text3)">${new Date().toLocaleTimeString()}</span>
+      </div>
+      <div class="bubble user-bubble">${escHtml(text)}</div>
+    </div>
+  `;
+  m.appendChild(row);
+  scrollBottom();
+}
+
+function showTyping() {
+  const m = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'typing-row';
+  row.id = 'typing';
+  row.innerHTML = `
+    <div class="avatar bot">AI</div>
+    <div class="typing-bubble">
+      <div class="dot"></div><div class="dot"></div><div class="dot"></div>
+    </div>
+  `;
+  m.appendChild(row);
+  scrollBottom();
+}
+
+function removeTyping() {
+  const t = document.getElementById('typing');
+  if (t) t.remove();
+}
+
+function addBotMsg(html, tagText, tagClass, ticket, followups) {
+  const m = document.getElementById('messages');
+  const row = document.createElement('div');
+  row.className = 'msg-row';
+
+  let tagHtml = tagText
+    ? `<span class="rule-tag ${tagClass}">${tagText}</span>` : '';
+
+  let ticketHtml = ticket
+    ? `<div class="ticket-line">📋 Ticket: ${ticket}</div>` : '';
+
+  let fuHtml = '';
+  if (followups && followups.length) {
+    fuHtml = `<div class="followup-row">` +
+      followups.map(f =>
+        `<button class="followup-btn" onclick="quickSend('${f}')">${f}</button>`
+      ).join('') +
+    `</div>`;
+  }
+
+  row.innerHTML = `
+    <div class="avatar bot">AI</div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <strong style="color:var(--text2)">HelpDesk AI</strong>
+        ${tagHtml}
+        <span style="color:var(--text3)">${new Date().toLocaleTimeString()}</span>
+      </div>
+      <div class="bubble bot-bubble">${html}</div>
+      ${ticketHtml}
+      ${fuHtml}
+    </div>
+  `;
+  m.appendChild(row);
+  scrollBottom();
+}
+
+function buildStepsHtml(rule) {
+  const stepItems = rule.steps.map((s,i) =>
+    `<div style="display:flex;gap:10px;margin-bottom:7px;align-items:flex-start">
+       <span style="font-family:var(--mono);font-size:11px;background:var(--surface2);
+                    border:1px solid var(--border2);border-radius:5px;padding:1px 7px;
+                    color:var(--green);flex-shrink:0;margin-top:1px">${i+1}</span>
+       <span>${s}</span>
+     </div>`
+  ).join('');
+
+  return `<div style="margin-bottom:10px;font-weight:500;font-size:13px;color:var(--text2)">
+            ${rule.emoji} ${ruleTitle(rule.id)}
+          </div>
+          ${stepItems}
+          <div style="margin-top:10px;font-size:12px;color:var(--text3);
+                      border-top:1px solid var(--border2);padding-top:8px">
+            ${rule.note}
+          </div>`;
+}
+
+function ruleTitle(id) {
+  const map = {
+    network_issue:     "Network Troubleshooting",
+    auth_reset:        "Password Reset Flow",
+    perf_issue:        "Performance Diagnostics",
+    print_issue:       "Printer Troubleshooting",
+    app_crash:         "Application Crash Steps",
+    msft_apps:         "Microsoft 365 Support",
+    software_request:  "Software Request",
+    hardware_issue:    "Hardware Issue"
+  };
+  return map[id] || id;
+}
+
+function escHtml(t) {
+  return t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ───────────────────────────────────────────
+//  SEND LOGIC
+// ───────────────────────────────────────────
+function process(text) {
+  const chips = document.getElementById('chips');
+  if (chips) chips.remove();
+
+  addUserMsg(text);
+  turns++;
+  updateStats();
+  showTyping();
+
+  const delay = 600 + Math.random() * 600;
+
+  setTimeout(() => {
+    removeTyping();
+    const rule = matchRule(text);
+
+    if (text.toLowerCase().match(/^(hi|hello|hey|help|start)$/)) {
+      addBotMsg(
+        `👋 <strong>Welcome to HelpDesk AI!</strong><br><br>
+         I'm your rule-based IT support assistant. I can help with:<br>
+         WiFi issues · Password resets · Slow PC · Printers · App crashes · Microsoft 365 · Software requests · Hardware<br><br>
+         Describe your issue below or pick a topic from the sidebar.`,
+        "SYSTEM: greeting", "tag-system", null, null
+      );
+      return;
+    }
+
+    if (text.toLowerCase().match(/^(bye|exit|quit|thanks|thank you|done|goodbye)$/)) {
+      const dur = Math.floor((Date.now()-startTime)/1000);
+      addBotMsg(
+        `👋 <strong>Session Summary</strong><br><br>
+         <div style="font-family:var(--mono);font-size:12px;line-height:2;color:var(--text2)">
+           Session ID &nbsp;: <span style="color:var(--amber)">${SESSION_ID}</span><br>
+           Messages &nbsp;&nbsp;: <span style="color:var(--blue)">${turns}</span><br>
+           Resolved &nbsp;&nbsp;: <span style="color:var(--green)">${resolved}</span><br>
+           Escalated &nbsp;: <span style="color:var(--red)">${escalated}</span><br>
+           Duration &nbsp;&nbsp;: <span style="color:var(--text)">${dur}s</span>
+         </div><br>
+         For urgent issues call ext. <strong>0800</strong>. Goodbye!`,
+        "SYSTEM: session_end", "tag-system", null, null
+      );
+      return;
+    }
+
+    if (rule) {
+      resolved++;
+      updateStats();
+      const ticket = genTicket(rule.prefix);
+      addBotMsg(
+        buildStepsHtml(rule),
+        rule.tag, "tag-match",
+        ticket,
+        rule.followups
+      );
+    } else {
+      escalated++;
+      updateStats();
+      const ticket = genTicket("INC");
+      addBotMsg(
+        `<strong>No matching rule found</strong> for your query.<br><br>
+         I've created an escalation ticket and a technician will contact you within <strong>2–4 business hours</strong>.<br><br>
+         Please have the following ready when they call:<br>
+         <ul style="margin-top:8px;padding-left:1.2em;line-height:2">
+           <li>Your name &amp; department</li>
+           <li>Asset tag (sticker on device)</li>
+           <li>Brief description of the issue</li>
+         </ul>`,
+        "RULE: no_match → escalate", "tag-escalate",
+        ticket,
+        ["Try describing differently", "It's urgent", "Need a callback"]
+      );
+    }
+  }, delay);
+}
+
+function sendMessage() {
+  const inp = document.getElementById('userInput');
+  const text = inp.value.trim();
+  if (!text) return;
+  inp.value = '';
+  inp.style.height = 'auto';
+  process(text);
+}
+
+function quickSend(text) {
+  process(text);
+}
+
+function chipSend(el) {
+  process(el.textContent);
+}
+
+function handleKey(e) {
+  if (e.key === 'Enter' && !e.shiftKey) {
+    e.preventDefault();
+    sendMessage();
+  }
+}
+
+function autoResize(el) {
+  el.style.height = 'auto';
+  el.style.height = Math.min(el.scrollHeight, 100) + 'px';
+}
+
+// ───────────────────────────────────────────
+//  INIT
+// ───────────────────────────────────────────
+window.onload = () => {
+  addBotMsg(
+    `👋 <strong>Hello! I'm HelpDesk AI.</strong><br><br>
+     I use rule-based pattern matching to diagnose and resolve IT issues instantly.<br><br>
+     <span style="color:var(--text3);font-family:var(--mono);font-size:12px">
+       Session: ${SESSION_ID} · Engine: Python rule base · NLP: Dialogflow-compatible
+     </span>`,
+    "SYSTEM: init", "tag-system", null, null
+  );
+};
+</script>
+</body>
+</html>
